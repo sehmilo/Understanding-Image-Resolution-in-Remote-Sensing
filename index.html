@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remote Sensing Image Resolutions - Interactive Guide</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: #fff; min-height: 100vh; line-height: 1.7; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        header { text-align: center; padding: 40px 20px; background: rgba(255,255,255,0.05); border-radius: 20px; margin-bottom: 30px; }
+        h1 { font-size: 2.5em; margin-bottom: 15px; background: linear-gradient(90deg, #00d9ff, #00ff88); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .subtitle { font-size: 1.2em; opacity: 0.8; max-width: 800px; margin: 0 auto; }
+        
+        .nav-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; justify-content: center; }
+        .tab-btn { padding: 15px 30px; border: none; background: rgba(255,255,255,0.1); color: #fff; cursor: pointer; border-radius: 10px; font-size: 1em; transition: all 0.3s; }
+        .tab-btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+        .tab-btn.active { background: linear-gradient(135deg, #00d9ff, #00ff88); color: #000; font-weight: bold; }
+        
+        .content-section { display: none; animation: fadeIn 0.5s ease; }
+        .content-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .card { background: rgba(255,255,255,0.08); border-radius: 15px; padding: 30px; margin-bottom: 20px; backdrop-filter: blur(10px); }
+        .card h2 { color: #00d9ff; margin-bottom: 20px; font-size: 1.8em; }
+        .card h3 { color: #00ff88; margin: 20px 0 10px; font-size: 1.3em; }
+        
+        .demo-container { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 20px; }
+        @media (max-width: 900px) { .demo-container { grid-template-columns: 1fr; } }
+        
+        .visualization { background: #000; border-radius: 10px; padding: 20px; min-height: 300px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+        canvas { max-width: 100%; border: 2px solid #333; border-radius: 5px; }
+        
+        .controls { background: rgba(0,0,0,0.3); border-radius: 10px; padding: 20px; }
+        .control-group { margin-bottom: 20px; }
+        .control-group label { display: block; margin-bottom: 10px; font-weight: bold; color: #00ff88; }
+        input[type="range"] { width: 100%; height: 8px; border-radius: 4px; background: #333; outline: none; -webkit-appearance: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #00d9ff; cursor: pointer; }
+        .value-display { text-align: right; color: #00d9ff; font-weight: bold; margin-top: 5px; }
+        
+        .info-box { background: rgba(0,217,255,0.1); border-left: 4px solid #00d9ff; padding: 15px; margin: 15px 0; border-radius: 0 10px 10px 0; }
+        .real-world-example { background: rgba(0,255,136,0.1); border-left: 4px solid #00ff88; padding: 15px; margin: 15px 0; border-radius: 0 10px 10px 0; }
+        
+        .comparison-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 20px 0; }
+        .comparison-item { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; text-align: center; }
+        .comparison-item.highlight { background: rgba(0,217,255,0.2); border: 2px solid #00d9ff; }
+        .comparison-item strong { color: #00d9ff; display: block; margin-bottom: 10px; font-size: 1.2em; }
+        
+        .sensor-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        .sensor-table th, .sensor-table td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sensor-table th { background: rgba(0,217,255,0.2); color: #00d9ff; }
+        .sensor-table tr:hover { background: rgba(255,255,255,0.05); }
+        
+        .summary-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 30px 0; }
+        @media (max-width: 900px) { .summary-cards { grid-template-columns: 1fr 1fr; } }
+        .summary-card { background: linear-gradient(135deg, rgba(0,217,255,0.2), rgba(0,255,136,0.2)); padding: 25px; border-radius: 15px; text-align: center; }
+        .summary-card h4 { font-size: 1.4em; margin-bottom: 10px; color: #00d9ff; }
+        .summary-card p { font-size: 0.9em; opacity: 0.9; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Image Resolution in Remote Sensing</h1>
+            <p class="subtitle">Understanding the Four Types of Resolution: Spatial, Spectral, Radiometric, and Temporal - with Interactive Visualizations</p>
+        </header>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active" data-tab="overview">Overview</button>
+            <button class="tab-btn" data-tab="spatial">Spatial Resolution</button>
+            <button class="tab-btn" data-tab="spectral">Spectral Resolution</button>
+            <button class="tab-btn" data-tab="radiometric">Radiometric Resolution</button>
+            <button class="tab-btn" data-tab="temporal">Temporal Resolution</button>
+            <button class="tab-btn" data-tab="comparison">All Compared</button>
+        </div>
+
+        <!-- Overview Section -->
+        <div id="overview" class="content-section active">
+            <div class="card">
+                <h2>Welcome to Image Resolution Explorer</h2>
+                <p>In remote sensing, <strong>resolution</strong> refers to the level of detail provided by imagery. Understanding these four types is crucial for selecting the right satellite or aerial imagery for your application.</p>
+                
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <h4>Spatial</h4>
+                        <p>Size of each pixel on ground (meters)</p>
+                    </div>
+                    <div class="summary-card">
+                        <h4>Spectral</h4>
+                        <p>Number & width of wavelength bands</p>
+                    </div>
+                    <div class="summary-card">
+                        <h4>Radiometric</h4>
+                        <p>Brightness levels per pixel (bits)</p>
+                    </div>
+                    <div class="summary-card">
+                        <h4>Temporal</h4>
+                        <p>How often sensor revisits area</p>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <strong>Key Insight:</strong> These resolutions are interconnected. Higher spatial resolution often means larger file sizes and longer revisit times. Choosing imagery requires balancing all four based on your specific needs.
+                </div>
+            </div>
+        </div>
+
+        <!-- Spatial Resolution Section -->
+        <div id="spatial" class="content-section">
+            <div class="card">
+                <h2>Spatial Resolution</h2>
+                <p>The size of one pixel on the ground, typically measured in meters. It determines how much detail you can see in an image.</p>
+
+                <div class="demo-container">
+                    <div class="visualization">
+                        <canvas id="spatialCanvas" width="400" height="400"></canvas>
+                    </div>
+                    <div class="controls">
+                        <div class="control-group">
+                            <label>Spatial Resolution: <span id="spatialValue">30</span> meters/pixel</label>
+                            <input type="range" id="spatialSlider" min="1" max="1000" value="30" step="1">
+                            <div class="value-display">Ground Sample Distance (GSD)</div>
+                        </div>
+                        
+                        <div class="real-world-example">
+                            <strong>Real-World Applications:</strong><br>
+                            • < 1m: Military, precision agriculture<br>
+                            • 1-5m: Urban planning, infrastructure<br>
+                            • 10-30m: Land cover mapping<br>
+                            • 100-1000m: Climate monitoring<br>
+                        </div>
+
+                        <div class="info-box">
+                            <strong>Common Sensors:</strong><br>
+                            WorldView-3: 0.31m | Sentinel-2: 10m | Landsat 8: 30m | MODIS: 250m-1km
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Visual Comparison</h3>
+                <div class="comparison-grid">
+                    <div class="comparison-item">
+                        <strong>Very High (<1m)</strong>
+                        See cars, individual trees, houses clearly
+                    </div>
+                    <div class="comparison-item highlight">
+                        <strong>High (1-10m)</strong>
+                        See streets, fields, large buildings
+                    </div>
+                    <div class="comparison-item">
+                        <strong>Medium (10-100m)</strong>
+                        See land use patterns, vegetation types
+                    </div>
+                    <div class="comparison-item">
+                        <strong>Coarse (>100m)</strong>
+                        See large weather systems, oceans
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Spectral Resolution Section -->
+        <div id="spectral" class="content-section">
+            <div class="card">
+                <h2>Spectral Resolution</h2>
+                <p>The number and narrowness of wavelength bands a sensor can detect. Higher spectral resolution means more detailed information about the electromagnetic spectrum.</p>
+
+                <div class="demo-container">
+                    <div class="visualization">
+                        <canvas id="spectralCanvas" width="500" height="400"></canvas>
+                    </div>
+                    <div class="controls">
+                        <div class="control-group">
+                            <label>Spectral Bands: <span id="spectralValue">RGB (3 bands)</span></label>
+                            <select id="spectralSelect" style="width:100%;padding:10px;border-radius:5px;background:#333;color:#fff;font-size:1em;">
+                                <option value="rgb">RGB (3 bands) - Natural Color</option>
+                                <option value=" multispectral">Multispectral (4-10 bands)</option>
+                                <option value="hyperspectral">Hyperspectral (100+ bands)</option>
+                            </select>
+                        </div>
+
+                        <div class="real-world-example">
+                            <strong>Band Applications:</strong><br>
+                            • Visible RGB: True color imagery<br>
+                            • NIR: Vegetation health (NDVI)<br>
+                            • SWIR: Soil moisture, geology<br>
+                            • TIR: Thermal monitoring<br>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Sensor Comparison Table</h3>
+                <table class="sensor-table">
+                    <tr><th>Sensor</th><th>Bands</th><th>Spectral Type</th><th>Uses</th></tr>
+                    <tr><td>NanoSat (PlanetScope)</td><td>4</td><td>Multispectral</td><td>Daily Earth imaging</td></tr>
+                    <tr><td>Landsat 8/9</td><td>11</td><td>Multispectral</td><td>Land change detection</td></tr>
+                    <tr><td>Sentinel-2</td><td>13</td><td>Multispectral</td><td>Agriculture monitoring</td></tr>
+                    <tr><td>AVIRIS</td><td>224</td><td>Hyperspectral</td><td>Mineral identification</td></tr>
+                    <tr><td>Hyperion</td><td>242</td><td>Hyperspectral</td><td>Environmental monitoring</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Radiometric Resolution Section -->
+        <div id="radiometric" class="content-section">
+            <div class="card">
+                <h2>Radiometric Resolution</h2>
+                <p>The sensitivity of the sensor to differences in brightness or energy. Measured in bits, it determines how many gray levels a pixel can have.</p>
+
+                <div class="demo-container">
+                    <div class="visualization">
+                        <canvas id="radiometricCanvas" width="500" height="400"></canvas>
+                    </div>
+                    <div class="controls">
+                        <div class="control-group">
+                            <label>Radiometric Bits: <span id="radiometricValue">8-bit</span></label>
+                            <input type="range" id="radiometricSlider" min="4" max="16" value="8" step="1">
+                            <div class="value-display">Levels: <span id="radLevels">256</span></div>
+                        </div>
+
+                        <div class="info-box">
+                            <strong>What This Means:</strong><br>
+                            • 8-bit: 256 levels (0-255) - Common in consumer cameras<br>
+                            • 12-bit: 4,096 levels - Modern digital cameras<br>
+                            • 14-bit: 16,384 levels - Scientific sensors<br>
+                            • 16-bit: 65,536 levels - Highest precision
+                        </div>
+
+                        <div class="real-world-example">
+                            <strong>Detecting Subtle Differences:</strong><br>
+                            Higher radiometric resolution allows detecting slight variations in vegetation health, water quality, and soil composition that would be invisible at lower bit depths.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Temporal Resolution Section -->
+        <div id="temporal" class="content-section">
+            <div class="card">
+                <h2>Temporal Resolution</h2>
+                <p>Also called "revisit time" - how frequently a satellite passes over the same location. Critical for monitoring changes over time.</p>
+
+                <div class="demo-container">
+                    <div class="visualization">
+                        <canvas id="temporalCanvas" width="600" height="400"></canvas>
+                    </div>
+                    <div class="controls">
+                        <div class="control-group">
+                            <label>Select Satellite Constellation:</label>
+                            <select id="temporalSelect" onchange="updateTemporal()" style="width:100%;padding:10px;border-radius:5px;background:#333;color:#fff;font-size:1em;">
+                                <option value="landsat">Landsat Series</option>
+                                <option value="sentinel">Sentinel-2</option>
+                                <option value="modis">MODIS Terra/Aqua</option>
+                                <option value="planet">PlanetScope</option>
+                                <option value="weather">NOAA Weather</option>
+                            </select>
+                        </div>
+                        <div class="value-display" id="orbitalInfo">Revisit: 16 days</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Temporal Resolution Comparison</h3>
+                <table class="sensor-table">
+                    <tr><th>Satellite System</th><th>Revisit Time</th><th>Ideal For</th></tr>
+                    <tr><td>NOAA GOES (Geostationary)</td><td>5-15 minutes</td><td>Weather forecasting, storms</td></tr>
+                    <tr><td>PlanetScope</td><td>Daily</td><td>Crop monitoring, disaster response</td></tr>
+                    <tr><td>TerraSAR-X</td><td>2-11 days</td><td>Deformation monitoring</td></tr>
+                    <tr><td>Sentinel-2</td><td>5 days (with both sats)</td><td>Agriculture, land use</td></tr>
+                    <tr><td>Landsat 8/9</td><td>16 days</td><td>Long-term ecosystem change</td></tr>
+                </table>
+            </div>
+
+            <div class="card">
+                <h3>Real-World Application Scenarios</h3>
+                <div class="info-box">
+                    <strong>Flood Monitoring:</strong> Need hourly/daily imagery (high temporal) - use GOES or PlanetScope<br>
+                    <strong>Deforestation Tracking:</strong> Weekly/monthly sufficient - use Sentinel-2 or Landsat<br>
+                    <strong>Urban Growth:</strong> Annual updates fine - use Landsat time series<br>
+                    <strong>Drought Assessment:</strong> Bi-weekly needed - use MODIS vegetation indices
+                </div>
+            </div>
+        </div>
+
+        <!-- All Compared Section -->
+        <div id="comparison" class="content-section">
+            <div class="card">
+                <h2>All Four Resolutions Compared</h2>
+                <p>Understanding trade-offs and applications</p>
+
+                <table class="sensor-table">
+                    <tr>
+                        <th>Type</th>
+                        <th>What It Measures</th>
+                        <th>Units</th>
+                        <th>Why It Matters</th>
+                    </tr>
+                    <tr>
+                        <td style="color:#00d9ff;"><strong>Spatial</strong></td>
+                        <td>Size of ground covered by each pixel</td>
+                        <td>meters</td>
+                        <td>Determines what features you can identify</td>
+                    </tr>
+                    <tr>
+                        <td style="color:#00ff88;"><strong>Spectral</strong></td>
+                        <td>Number & width of wavelength bands</td>
+                        <td>bands / nm</td>
+                        <td>Determines what materials you can distinguish</td>
+                    </tr>
+                    <tr>
+                        <td style="color:#ffd700;"><strong>Radiometric</strong></td>
+                        <td>Sensitivity to brightness differences</td>
+                        <td>bits</td>
+                        <td>Determines subtle variations you can detect</td>
+                    </tr>
+                    <tr>
+                        <td style="color:#ff6b9d;"><strong>Temporal</strong></td>
+                        <td>Frequency of image acquisition</td>
+                        <td>time (days/hours)</td>
+                        <td>Determines how quickly you can detect change</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>Trade-Off Matrix</h2>
+                <p>It's rare to get all high resolutions simultaneously. Select based on priority:</p>
+                
+                <div class="comparison-grid">
+                    <div class="comparison-item highlight">
+                        <strong>Precision Agriculture</strong>
+                        <br>> High spatial (1-5m)<br>
+                        <br>Moderate spectral (NIR required)<br>
+                        <br>High temporal (weekly)
+                    </div>
+                    <div class="comparison-item highlight">
+                        <strong>Mineral Exploration</strong>
+                        <br>Moderate spatial (5-30m)<br>
+                        <br>Very high spectral (hyperspectral)<br>
+                        <br>Low temporal OK
+                    </div>
+                    <div class="comparison-item highlight">
+                        <strong>Hurricane Tracking</strong>
+                        <br>Low spatial (1km+)<br>
+                        <br>Moderate spectral<br>
+                        <br>Very high temporal (minutes)
+                    </div>
+                    <div class="comparison-item highlight">
+                        <sup>Forestry Management</sup>
+                        <br>Moderate spatial (10-30m)<br>
+                        <br>High spectral (for species ID)<br>
+                        <br>Moderate temporal (monthly)
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Quick Decision Guide</h2>
+                <p><em>Answer these questions to choose your imagery:</em></p>
+                <ol style="margin-left:20px;line-height:2;">
+                    <li><strong>Smallest feature to detect?</strong> → Choose spatial resolution (feature should be >2 pixels)</li>
+                    <li><strong>Material discrimination needed?</strong> → Select appropriate spectral bands</li>
+                    <li><strong>Subtle change detection?</strong> → Prioritize higher radiometric resolution (≥12-bit)</li>
+                    <li><strong>Rate of change expected?</strong> → Match capture frequency to process speed</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab Navigation
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Spatial Resolution Visualization
+        const spatialCanvas = document.getElementById('spatialCanvas');
+        const spatialCtx = spatialCanvas.getContext('2d');
+        const spatialSlider = document.getElementById('spatialSlider');
+        const spatialValue = document.getElementById('spatialValue');
+
+        function drawSpatial() {
+            const res = parseInt(spatialSlider.value);
+            spatialValue.textContent = res;
+            
+            spatialCtx.fillStyle = '#000';
+            spatialCtx.fillRect(0, 0, 400, 400);
+            
+            // Draw landscape elements
+            const scale = 1000 / res;
+            
+            // Terrain base
+            spatialCtx.fillStyle = '#2d5016';
+            spatialCtx.fillRect(0, 200, 400, 200);
+            
+            // Roads
+            spatialCtx.fillStyle = '#333';
+            spatialCtx.fillRect(150, 100, 100, 400);
+            if (res < 50) {
+                spatialCtx.fillStyle = '#fbb03b';
+                spatialCtx.fillRect(165, 100, 10, 400);
+            }
+            
+            // Buildings
+            if (res < 100) {
+                spatialCtx.fillStyle = '#888';
+                spatialCtx.fillRect(50, 150, 80, 60);
+                spatialCtx.fillRect(270, 180, 70, 80);
+            }
+            
+            // Trees
+            if (res < 200) {
+                spatialCtx.fillStyle = '#1a3d0a';
+                for (let i = 0; i < 10; i++) {
+                    spatialCtx.beginPath();
+                    spatialCtx.arc(80 + i*35, 350 + (i%2)*20, 25/res*10, 0, Math.PI*2);
+                    spatialCtx.fill();
+                }
+            }
+            
+            // Water body
+            spatialCtx.fillStyle = '#0066cc';
+            spatialCtx.fillRect(0, 0, 150, 180);
+            
+            // Grid overlay showing pixel size
+            spatialCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+            spatialCtx.lineWidth = 1;
+            const gridSize = Math.max(1000/res, 4);
+            for (let x = 0; x < 400; x += gridSize) {
+                spatialCtx.beginPath();
+                spatialCtx.moveTo(x, 0);
+                spatialCtx.lineTo(x, 400);
+                spatialCtx.stroke();
+            }
+            for (let y = 0; y < 400; y += gridSize) {
+                spatialCtx.beginPath();
+                spatialCtx.moveTo(0, y);
+                spatialCtx.lineTo(400, y);
+                spatialCtx.stroke();
+            }
+            
+            // Legend
+            spatialCtx.fillStyle = 'rgba(0,0,0,0.7)';
+            spatialCtx.fillRect(10, 360, 180, 30);
+            spatialCtx.fillStyle = '#fff';
+            spatialCtx.font = '14px Arial';
+            spatialCtx.fillText(res + 'm resolution', 20, 382);
+        }
+
+        spatialSlider.addEventListener('input', drawSpatial);
+        drawSpatial();
+
+        // Spectral Resolution Visualization
+        const spectralCanvas = document.getElementById('spectralCanvas');
+        const spectralCtx = spectralCanvas.getContext('2d');
+        const spectralSelect = document.getElementById('spectralSelect');
+
+        function drawSpectral() {
+            const mode = spectralSelect.value;
+            spectralCtx.clearRect(0, 0, 500, 400);
+            
+            // Draw spectrum baseline
+            const gradient = spectralCtx.createLinearGradient(50, 250, 450, 250);
+            gradient.addColorStop(0, '#8B00FF');
+            gradient.addColorStop(0.1, '#4B00FF');
+            gradient.addColorStop(0.25, '#0000FF');
+            gradient.addColorStop(0.35, '#00FF00');
+            gradient.addColorStop(0.5, '#FFFF00');
+            gradient.addColorStop(0.65, '#FF0000');
+            gradient.addColorStop(0.8, '#FF6B9D');
+            gradient.addColorStop(1, '#8B00FF');
+            
+            spectralCtx.fillStyle = gradient;
+            spectralCtx.fillRect(50, 200, 400, 80);
+            
+            // Labels
+            const labels = ['UV', 'Visible', 'NIR', 'SWIR', 'TIR'];
+            const positions = [50, 150, 280, 350, 420];
+            spectralCtx.fillStyle = '#fff';
+            spectralCtx.font = '12px Arial';
+            labels.forEach((l, i) => {
+                spectralCtx.fillText(l, positions[i], 190);
+            });
+            
+            // Draw bands based on selection
+            if (mode === 'rgb') {
+                drawBand(100, 200, '#ff0000', 'R');
+                drawBand(170, 210, '#00ff00', 'G');
+                drawBand(240, 200, '#0000ff', 'B');
+                document.getElementById('spectralValue').textContent = 'RGB (3 bands)';
+            } else if (mode === 'multispectral') {
+                drawBand(100, 200, '#ff0000', 'R');
+                drawBand(170, 210, '#00ff00', 'G');
+                drawBand(240, 200, '#0000ff', 'B');
+                drawBand(300, 230, '#ffff00', 'NIR');
+                drawBand(360, 220, '#ffa500', 'SWIR');
+                drawBand(420, 210, '#800080', 'Coastal');
+                spectralCtx.fillStyle = '#00ff88';
+                spectralCtx.font = 'bold 16px Arial';
+                spectralCtx.fillText('+ Other bands (11 total)', 180, 80);
+                document.getElementById('spectralValue').textContent = 'Multispectral (4-10 bands)';
+            } else {
+                for (let i = 0; i < 30; i++) {
+                    const x = 60 + i * 13;
+                    spectralCtx.fillStyle = `hsl(${300 - i*10}, 80%, 50%)`;
+                    spectralCtx.fillRect(x, 220, 10, 40);
+                }
+                spectralCtx.fillStyle = '#00ff88';
+                spectralCtx.font = 'bold 16px Arial';
+                spectralCtx.fillText('Continuum coverage (100-300 bands)', 100, 80);
+                document.getElementById('spectralValue').textContent = 'Hyperspectral (100+ bands)';
+            }
+        }
+
+        function drawBand(x, y, color, label) {
+            spectralCtx.fillStyle = color;
+            spectralCtx.fillRect(x, y, 30, 40);
+            spectralCtx.strokeStyle = '#fff';
+            spectralCtx.lineWidth = 2;
+            spectralCtx.strokeRect(x, y, 30, 40);
+            spectralCtx.fillStyle = '#fff';
+            spectralCtx.font = 'bold 12px Arial';
+            spectralCtx.fillText(label, x + 7, y + 28);
+        }
+
+        spectralSelect.addEventListener('change', drawSpectral);
+        drawSpectral();
+
+        // Radiometric Resolution Visualization
+        const radCanvas = document.getElementById('radiometricCanvas');
+        const radCtx = radCanvas.getContext('2d');
+        const radSlider = document.getElementById('radiometricSlider');
+        const radValue = document.getElementById('radiometricValue');
+        const radLevels = document.getElementById('radLevels');
+
+        function drawRadiometric() {
+            const bits = parseInt(radSlider.value);
+            const levels = Math.pow(2, bits);
+            radValue.textContent = bits + '-bit';
+            radLevels.textContent = levels.toLocaleString();
+            
+            radCtx.clearRect(0, 0, 500, 400);
+            
+            // Draw gradient comparison
+            radCtx.fillStyle = '#000';
+            radCtx.fillRect(0, 0, 500, 400);
+            
+            const barWidth = 200;
+            const startX = 50;
+            const barHeight = 100;
+            
+            // Smooth gradient (reference)
+            const refGrad = radCtx.createLinearGradient(startX, 0, startX + barWidth, 0);
+            refGrad.addColorStop(0, '#000');
+            refGrad.addColorStop(1, '#fff');
+            radCtx.fillStyle = refGrad;
+            radCtx.fillRect(startX, 20, barWidth, barHeight);
+            radCtx.fillStyle = '#fff';
+            radCtx.font = '14px Arial';
+            radCtx.fillText('Reference (16-bit)', startX, 140);
+            
+            // Quantized gradient
+            radCtx.fillStyle = refGrad;
+            for (let i = 0; i <= levels; i++) {
+                const x = startX + (i / levels) * barWidth;
+                const intensity = Math.floor((i / levels) * 255);
+                radCtx.fillStyle = `rgb(${intensity},${intensity},${intensity})`;
+                if (barWidth / levels > 1) {
+                    radCtx.fillRect(x, 150, Math.max(barWidth / levels, 1), barHeight);
+                } else {
+                    radCtx.fillRect(Math.round(x), 150, 1, barHeight);
+                }
+            }
+            radCtx.fillStyle = '#fff';
+            radCtx.fillText(bits + '-bit (' + levels + ' levels)', startX, 290);
+            
+            // Visual indicator
+            const detailText = bits < 8 ? 'Poor - banding visible' : 
+                              bits < 12 ? 'Good - most applications' :
+                              bits < 14 ? 'Excellent - scientific work' : 'Professional - maximum detail';
+            radCtx.fillStyle = bits < 8 ? '#ff4444' : bits < 12 ? '#ffaa00' : '#00ff88';
+            radCtx.font = 'bold 14px Arial';
+            radCtx.fillText(detailText, 280, 100);
+            
+            // Show visible bands
+            radCtx.font = '12px Arial';
+            radCtx.fillStyle = '#aaa';
+            let bandPos = 120;
+            for (let i = 0; i < Math.min(levels, 20); i++) {
+                radCtx.fillRect(280, bandPos, 5, 8);
+                bandPos += 12;
+            }
+            if (levels > 20) {
+                radCtx.fillText('...', 278, bandPos + 10);
+            }
+        }
+
+        radSlider.addEventListener('input', drawRadiometric);
+        drawRadiometric();
+
+        // Temporal Resolution Visualization
+        const tempCanvas = document.getElementById('temporalCanvas');
+        const tempCtx = tempCanvas.getContext('2d');
+        
+        const orbitData = {
+            landsat: { period: 16, altitude: 705, color: '#ff6b6b', name: 'Landsat' },
+            sentinel: { period: 5, altitude: 786, color: '#4ecdc4', name: 'Sentinel-2' },
+            modis: { period: 1, altitude: 705, color: '#45b7d1', name: 'MODIS' },
+            planet: { period: 1, altitude: 500, color: '#f7b731', name: 'PlanetScope' },
+            weather: { period: 0.01, altitude: 35786, color: '#a29bfe', name: 'GOES' }
+        };
+
+        function updateTemporal() {
+            const selected = document.getElementById('temporalSelect').value;
+            const data = orbitData[selected];
+            
+            document.getElementById('orbitalInfo').innerHTML = 
+                `<strong>${data.name}</strong><br>Revisit: ${data.period < 1 ? 'Every few minutes' : data.period + ' days'}<br>` +
+                `Altitude: ${data.altitude} km | Orbit Period: ~${Math.round(data.altitude * 0.1)} min`;
+            
+            drawOrbital(selected, data);
+        }
+
+        function drawOrbital(selected, data) {
+            tempCtx.clearRect(0, 0, 600, 400);
+            
+            // Draw Earth
+            tempCtx.fillStyle = '#003366';
+            tempCtx.beginPath();
+            tempCtx.ellipse(300, 320, 200, 80, 0, 0, Math.PI * 2);
+            tempCtx.fill();
+            
+            // Continental outlines (simple)
+            tempCtx.fillStyle = '#228b22';
+            tempCtx.beginPath();
+            tempCtx.ellipse(200, 320, 50, 30, 0, 0, Math.PI * 2);
+            tempCtx.fill();
+            tempCtx.beginPath();
+            tempCtx.ellipse(380, 310, 60, 25, 0, 0, Math.PI * 2);
+            tempCtx.fill();
+            
+            // Draw multiple orbits
+            const numOrbits = selected === 'weather' ? 1 : 8;
+            const interval = (period) => {
+                if (selected === 'weather') return 360;
+                switch(period) {
+                    case 'landsat': return 45;
+                    case 'sentinel': return 45;
+                    default: return 30 + period * 10;
+                }
+            };
+            
+            for (let i = 0; i < numOrbits; i++) {
+                const phase = (i / numOrbits) * Math.PI * 2;
+                const x = 300 + 250 * Math.sin(phase + Date.now() / 5000 * (data.period / 16 + 0.5));
+                const y = 200 + 100 * Math.cos(phase + Date.now() / 5000);
+                
+                tempCtx.beginPath();
+                tempCtx.arc(x, y, 8, 0, Math.PI * 2);
+                tempCtx.fillStyle = data.color;
+                tempCtx.fill();
+                tempCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+                tempCtx.stroke();
+                
+                // Trail effect
+                tempCtx.beginPath();
+                tempCtx.arc(x, y, 15, 0, Math.PI * 2);
+                tempCtx.strokeStyle = data.color.replace(')', ', 0.3)').replace('rgb', 'rgba');
+                tempCtx.stroke();
+            }
+            
+            // Legend
+            tempCtx.fillStyle = 'rgba(0,0,0,0.7)';
+            tempCtx.fillRect(10, 10, 180, 60);
+            tempCtx.fillStyle = data.color;
+            tempCtx.beginPath();
+            tempCtx.arc(25, 25, 8, 0, Math.PI * 2);
+            tempCtx.fill();
+            tempCtx.fillStyle = '#fff';
+            tempCtx.font = '12px Arial';
+            tempCtx.fillText(data.name + ' satellites', 45, 30);
+            tempCtx.font = '11px Arial';
+            tempCtx.fillText('Daily images: ' + (data.period < 2 ? 'Yes ✓' : 'No ✗'), 45, 50);
+        }
+
+        setInterval(() => updateTemporal(), 50);
+        updateTemporal();
+    </script>
+</body>
+</html>
